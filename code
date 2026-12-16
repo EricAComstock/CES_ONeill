@@ -1,15 +1,18 @@
-import math
+import math  # For square root in the von Mises formula
 
 
 def check_failure_mode(N_S, N_th, thickness, yield_strength):
-    # 1. Convert membrane resultants to stress
+    # Checks if shell wall stress hits yield strength (assumes matching units)
+
+    # 1. Line force / thickness = stress (since N_S and N_th are already force per unit length)
     sigma_s = N_S / thickness
     sigma_th = N_th / thickness
 
-    # 2. Calculate von Mises stress from the diagram formula
+    # 2. Combine meridional and hoop stresses into one von Mises value (assuming zero shear)
+    #    that way we can compare a 2D stress state against a single yield strength number
     sigma_v = math.sqrt(sigma_th**2 - (sigma_th * sigma_s) + sigma_s**2)
 
-    # 3. Output the failure mode
+    # 3. Flag yielding at or above yield strength (checks yielding only, not buckling)
     if sigma_v >= yield_strength:
         failure_mode = "FAILED (Yielded)"
     else:
@@ -19,9 +22,10 @@ def check_failure_mode(N_S, N_th, thickness, yield_strength):
 
 
 # --- Interactive Terminal Input ---
-if __name__ == "__main__":
+if __name__ == "__main__":  # Only prompt when run directly, not when imported
     print("=== O'Neill Cylinder Stress Test ===")
 
+    # input() returns text, so convert to float for math
     N_S = float(input("Enter N_S (meridional force): "))
     N_th = float(input("Enter N_th (hoop force): "))
     thickness = float(input("Enter shell thickness: "))
