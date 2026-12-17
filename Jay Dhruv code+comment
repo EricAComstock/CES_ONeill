@@ -1,0 +1,128 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+# --- Physical and geometric parameters of the cylinder ---
+# All measurements are expressed in SI units.
+# L = cylinder length (m), R = mean radius (m)
+# omega = rotational speed (rad/s), P = internal gauge pressure (Pa)
+# rho = material density (kg/m^3), t = shell thickness (m)
+
+L = 1000
+R = 100
+omega = 0.1
+P = 101325
+rho = 2700
+t = 0.5
+
+# --- Cylinder radius as a function of axial position ---
+# The cosine function creates three complete waves along the cylinder,
+# causing its radius to vary between 90 and 110 meters.
+
+def r(z):
+    return R + 10 * np.cos(6 * np.pi * z / L)
+
+# --- First derivative of the radius ---
+# Calculates the local slope of the cylinder's surface.
+
+def dr(z):
+    return -10 * (6 * np.pi / L) * np.sin(6 * np.pi * z / L)
+
+# --- Second derivative of the radius ---
+# Describes how the slope changes along the cylinder.
+
+def d2r(z):
+    return -10 * (6 * np.pi / L)**2 * np.cos(6 * np.pi * z / L)
+
+# --- Surface arc-length factor ---
+# Accounts for the slope of the surface when calculating curvature
+# and resolving the pressure into directional components.
+
+def a(z):
+    return np.sqrt(1 + dr(z)**2)
+
+# --- Meridional curvature ---
+# Measures the curvature of the shell profile along its length (1/m).
+
+def curvature_s(z):
+    return -d2r(z) / a(z)**3
+
+# --- Hoop curvature ---
+# Measures the curvature around the circumference of the shell (1/m).
+
+def curvature_theta(z):
+    return 1 / (r(z) * a(z))
+
+# --- Applied loading from internal pressure and rotation ---
+# Radial loading includes internal pressure and centrifugal loading
+# from the rotating shell. Axial loading results from pressure acting
+# on the sloped surface. Both values are loads per unit area (N/m^2).
+
+def loading(z):
+    qr = P / a(z) + rho * t * omega**2 * r(z)
+    qz = -P * dr(z) / a(z)
+    return qr, qz
+
+# --- Shell property evaluation ---
+# Collects geometric properties, curvature, and applied loading
+# at a specified axial position for further structural analysis.
+
+def shell_properties(z):
+    qr, qz = loading(z)
+    return {
+        "radius": r(z),
+        "slope": dr(z),
+        "curvature_s": curvature_s(z),
+        "curvature_theta": curvature_theta(z),
+        "radial_force": qr,
+        "axial_force": qz
+    }
+
+# --- Numerical sampling along the cylinder ---
+# Evaluates the applied loading at 1,000 evenly spaced axial positions.
+
+z = np.linspace(0, L, 1000)
+qr, qz = loading(z)
+
+# --- Graphical visualization ---
+# Creates three vertically arranged plots.
+
+fig, ax = plt.subplots(3, 1, figsize=(9, 10))
+
+# --- Plot 1: Cylinder geometry ---
+# Displays the upper and lower boundaries of the axial cross-section.
+
+ax[0].plot(z, r(z))
+ax[0].plot(z, -r(z))
+ax[0].set_title("Cylinder Shape")
+
+# --- Plot 2: Shell curvature ---
+# Compares the meridional and hoop curvatures along the cylinder.
+
+ax[1].plot(z, curvature_s(z), label="Meridional")
+ax[1].plot(z, curvature_theta(z), label="Hoop")
+ax[1].set_title("Shell Curvature")
+ax[1].legend()
+
+# --- Plot 3: Applied loading ---
+# Compares the radial and axial loading at each position.
+
+ax[2].plot(z, qr, label="Radial")
+ax[2].plot(z, qz, label="Axial")
+ax[2].set_title("Applied Loading")
+ax[2].legend()
+
+# Adds a consistent horizontal axis label and grid to each plot.
+
+for plot in ax:
+    plot.set_xlabel("Axial Position (m)")
+    plot.grid(True)
+
+# Adjusts the spacing between plots and displays the figure.
+
+plt.tight_layout()
+plt.show()
+
+# --- Midpoint analysis ---
+# Reports the shell properties at the center of the cylinder (500 m).
+
+print(shell_properties(L / 2))
